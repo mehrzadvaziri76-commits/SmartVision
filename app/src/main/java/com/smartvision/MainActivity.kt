@@ -1,9 +1,9 @@
+cat > app/src/main/java/com/smartvision/MainActivity.kt <<'EOF'
 package com.smartvision
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -11,14 +11,14 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.TransformOrigin
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.foundation.text.KeyboardOptions
+import kotlinx.coroutines.launch
 
 private val Navy = Color(0xFF071827)
 private val Panel = Color(0xFF102B3B)
@@ -33,14 +33,110 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable
+fun ProfileField(
+    label: String,
+    value: String,
+    onValueChange: (String) -> Unit,
+    numeric: Boolean = true
+) {
+    OutlinedTextField(
+        value = value,
+        onValueChange = onValueChange,
+        label = { Text(label) },
+        modifier = Modifier.fillMaxWidth(),
+        singleLine = true,
+        keyboardOptions = KeyboardOptions(
+            keyboardType = if (numeric) KeyboardType.Decimal
+                           else KeyboardType.Text
+        ),
+        colors = OutlinedTextFieldDefaults.colors(
+            focusedBorderColor = Cyan,
+            focusedLabelColor = Cyan,
+            cursorColor = Cyan,
+            focusedTextColor = Color.White,
+            unfocusedTextColor = Color.White
+        )
+    )
+}
+
+@Composable
+fun EyeSection(
+    title: String,
+    sph: String,
+    onSph: (String) -> Unit,
+    cyl: String,
+    onCyl: (String) -> Unit,
+    axis: String,
+    onAxis: (String) -> Unit,
+    add: String,
+    onAdd: (String) -> Unit
+) {
+    Card(
+        colors = CardDefaults.cardColors(containerColor = Panel),
+        shape = RoundedCornerShape(18.dp)
+    ) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Text(
+                title,
+                color = Cyan,
+                fontSize = 19.sp,
+                fontWeight = FontWeight.Bold
+            )
+            ProfileField("SPH", sph, onSph)
+            ProfileField("CYL", cyl, onCyl)
+            ProfileField("AXIS (0–180)", axis, onAxis)
+            ProfileField("ADD", add, onAdd)
+        }
+    }
+}
+
+@Composable
 fun SmartVisionApp() {
-    var textSize by remember { mutableFloatStateOf(22f) }
-    var zoom by remember { mutableFloatStateOf(1f) }
-    var bold by remember { mutableStateOf(false) }
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
 
-    val fontWeight = if (bold) FontWeight.Bold else FontWeight.Normal
+    val savedProfile by context.readVisionProfile()
+        .collectAsState(initial = VisionProfile())
 
-    MaterialTheme(colorScheme = darkColorScheme(primary = Cyan)) {
+    var rightSph by remember { mutableStateOf("") }
+    var rightCyl by remember { mutableStateOf("") }
+    var rightAxis by remember { mutableStateOf("") }
+    var rightAdd by remember { mutableStateOf("") }
+
+    var leftSph by remember { mutableStateOf("") }
+    var leftCyl by remember { mutableStateOf("") }
+    var leftAxis by remember { mutableStateOf("") }
+    var leftAdd by remember { mutableStateOf("") }
+
+    var prescriptionDate by remember { mutableStateOf("") }
+    var notes by remember { mutableStateOf("") }
+    var saveMessage by remember { mutableStateOf("") }
+
+    LaunchedEffect(savedProfile) {
+        rightSph = savedProfile.rightSph
+        rightCyl = savedProfile.rightCyl
+        rightAxis = savedProfile.rightAxis
+        rightAdd = savedProfile.rightAdd
+
+        leftSph = savedProfile.leftSph
+        leftCyl = savedProfile.leftCyl
+        leftAxis = savedProfile.leftAxis
+        leftAdd = savedProfile.leftAdd
+
+        prescriptionDate = savedProfile.prescriptionDate
+        notes = savedProfile.notes
+    }
+
+    MaterialTheme(
+        colorScheme = darkColorScheme(
+            primary = Cyan,
+            background = Navy,
+            surface = Panel
+        )
+    ) {
         Surface(
             modifier = Modifier.fillMaxSize(),
             color = Navy
@@ -49,8 +145,8 @@ fun SmartVisionApp() {
                 modifier = Modifier
                     .fillMaxSize()
                     .verticalScroll(rememberScrollState())
-                    .padding(22.dp),
-                verticalArrangement = Arrangement.spacedBy(20.dp)
+                    .padding(20.dp),
+                verticalArrangement = Arrangement.spacedBy(18.dp)
             ) {
                 Column {
                     Text(
@@ -60,7 +156,7 @@ fun SmartVisionApp() {
                         fontWeight = FontWeight.Bold
                     )
                     Text(
-                        "PERSONAL READING ASSISTANT",
+                        "PERSONAL VISION PROFILE",
                         color = SoftText,
                         fontSize = 11.sp,
                         letterSpacing = 2.sp
@@ -70,125 +166,114 @@ fun SmartVisionApp() {
                 HorizontalDivider(color = Panel)
 
                 Text(
-                    "Reading comfort",
+                    "Vision prescription",
                     color = Color.White,
                     fontSize = 23.sp,
-                    fontWeight = FontWeight.SemiBold
+                    fontWeight = FontWeight.Bold
                 )
 
-                Card(
-                    colors = CardDefaults.cardColors(containerColor = Panel),
-                    shape = RoundedCornerShape(18.dp)
-                ) {
-                    Column(
-                        modifier = Modifier.padding(18.dp),
-                        verticalArrangement = Arrangement.spacedBy(14.dp)
-                    ) {
-                        Text(
-                            "LIVE READING PREVIEW",
-                            color = Cyan,
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.Bold
-                        )
+                Text(
+                    "Enter the values exactly as written on your prescription.",
+                    color = SoftText,
+                    fontSize = 13.sp
+                )
 
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(190.dp)
-                                .clip(RoundedCornerShape(12.dp))
-                                .background(Color.White)
-                                .clipToBounds()
-                        ) {
-                            Column(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(16.dp)
-                                    .graphicsLayer {
-                                        scaleX = zoom
-                                        scaleY = zoom
-                                        transformOrigin = TransformOrigin(0f, 0f)
-                                    },
-                                verticalArrangement = Arrangement.spacedBy(10.dp)
-                            ) {
-                                Text(
-                                    "Reading made comfortable",
-                                    color = Navy,
-                                    fontSize = textSize.sp,
-                                    fontWeight = fontWeight
-                                )
-                                Text(
-                                    "Adjust the settings to find your preferred reading experience.",
-                                    color = Navy,
-                                    fontSize = (textSize * 0.72f).sp,
-                                    fontWeight = fontWeight
-                                )
-                                Text(
-                                    "Smart Vision helps improve reading comfort.",
-                                    color = Navy,
-                                    fontSize = (textSize * 0.72f).sp,
-                                    fontWeight = fontWeight
-                                )
+                EyeSection(
+                    title = "Right eye (OD)",
+                    sph = rightSph,
+                    onSph = { rightSph = it },
+                    cyl = rightCyl,
+                    onCyl = { rightCyl = it },
+                    axis = rightAxis,
+                    onAxis = { rightAxis = it },
+                    add = rightAdd,
+                    onAdd = { rightAdd = it }
+                )
+
+                EyeSection(
+                    title = "Left eye (OS)",
+                    sph = leftSph,
+                    onSph = { leftSph = it },
+                    cyl = leftCyl,
+                    onCyl = { leftCyl = it },
+                    axis = leftAxis,
+                    onAxis = { leftAxis = it },
+                    add = leftAdd,
+                    onAdd = { leftAdd = it }
+                )
+
+                Text(
+                    "Prescription details",
+                    color = Cyan,
+                    fontSize = 18.sp,
+                    fontWeight = FontWeight.Bold
+                )
+
+                ProfileField(
+                    "Prescription date",
+                    prescriptionDate,
+                    { prescriptionDate = it },
+                    numeric = false
+                )
+
+                OutlinedTextField(
+                    value = notes,
+                    onValueChange = { notes = it },
+                    label = { Text("Notes (optional)") },
+                    modifier = Modifier.fillMaxWidth(),
+                    minLines = 3,
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedBorderColor = Cyan,
+                        focusedLabelColor = Cyan,
+                        cursorColor = Cyan,
+                        focusedTextColor = Color.White,
+                        unfocusedTextColor = Color.White
+                    )
+                )
+
+                Button(
+                    onClick = {
+                        val profile = VisionProfile(
+                            rightSph, rightCyl, rightAxis, rightAdd,
+                            leftSph, leftCyl, leftAxis, leftAdd,
+                            prescriptionDate, notes
+                        )
+                        scope.launch {
+                            try {
+                                context.saveVisionProfile(profile)
+                                saveMessage = "Vision profile saved successfully."
+                            } catch (error: Exception) {
+                                saveMessage = "Could not save profile."
                             }
                         }
+                    },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(54.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = Cyan,
+                        contentColor = Navy
+                    )
+                ) {
+                    Text(
+                        "SAVE VISION PROFILE",
+                        fontWeight = FontWeight.Bold
+                    )
+                }
 
-                        Text(
-                            "Text size: ${textSize.toInt()} sp",
-                            color = SoftText,
-                            fontWeight = fontWeight
-                        )
-                        Slider(
-                            value = textSize,
-                            onValueChange = { textSize = it },
-                            valueRange = 16f..32f
-                        )
-
-                        Text(
-                            "Preview zoom: ${"%.1f".format(zoom)}x",
-                            color = SoftText,
-                            fontWeight = fontWeight
-                        )
-                        Slider(
-                            value = zoom,
-                            onValueChange = { zoom = it },
-                            valueRange = 1f..2f
-                        )
-
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween
-                        ) {
-                            Text(
-                                "Bold all preview text",
-                                color = Color.White,
-                                fontWeight = fontWeight
-                            )
-                            Switch(
-                                checked = bold,
-                                onCheckedChange = { bold = it }
-                            )
-                        }
-                    }
+                if (saveMessage.isNotEmpty()) {
+                    Text(saveMessage, color = Cyan)
                 }
 
                 Text(
-                    "Your vision profile",
-                    color = Color.White,
-                    fontSize = 18.sp,
-                    fontWeight = fontWeight
-                )
-
-                Text(
-                    "Right eye  •  Left eye",
-                    color = SoftText,
-                    fontWeight = fontWeight
-                )
-
-                Text(
-                    "Prototype 0.1.1 • Reading comfort only",
+                    "Stored locally on this device. This is not a medical test.",
                     color = SoftText,
                     fontSize = 11.sp
                 )
+
+                Spacer(Modifier.height(20.dp))
             }
         }
     }
 }
+EOF
