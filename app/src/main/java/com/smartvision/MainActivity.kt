@@ -5,15 +5,17 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Remove
-import androidx.compose.material.icons.filled.Add
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -26,28 +28,19 @@ private val SoftText = Color(0xFFA8C4D2)
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContent {
-            SmartVisionApp()
-        }
+        setContent { SmartVisionApp() }
     }
 }
 
 @Composable
 fun SmartVisionApp() {
     var textSize by remember { mutableFloatStateOf(22f) }
-    var zoom by remember { mutableFloatStateOf(2f) }
+    var zoom by remember { mutableFloatStateOf(1f) }
     var bold by remember { mutableStateOf(false) }
 
-    MaterialTheme(
-        colorScheme = darkColorScheme(
-            primary = Cyan,
-            background = Navy,
-            surface = Panel,
-            onPrimary = Navy,
-            onBackground = Color.White,
-            onSurface = Color.White
-        )
-    ) {
+    val fontWeight = if (bold) FontWeight.Bold else FontWeight.Normal
+
+    MaterialTheme(colorScheme = darkColorScheme(primary = Cyan)) {
         Surface(
             modifier = Modifier.fillMaxSize(),
             color = Navy
@@ -55,18 +48,19 @@ fun SmartVisionApp() {
             Column(
                 modifier = Modifier
                     .fillMaxSize()
+                    .verticalScroll(rememberScrollState())
                     .padding(22.dp),
-                verticalArrangement = Arrangement.spacedBy(22.dp)
+                verticalArrangement = Arrangement.spacedBy(20.dp)
             ) {
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Column {
                     Text(
-                        text = "SMART VISION",
+                        "SMART VISION",
                         color = Cyan,
                         fontSize = 25.sp,
                         fontWeight = FontWeight.Bold
                     )
                     Text(
-                        text = "PERSONAL READING ASSISTANT",
+                        "PERSONAL READING ASSISTANT",
                         color = SoftText,
                         fontSize = 11.sp,
                         letterSpacing = 2.sp
@@ -76,7 +70,8 @@ fun SmartVisionApp() {
                 HorizontalDivider(color = Panel)
 
                 Text(
-                    text = "Reading comfort",
+                    "Reading comfort",
+                    color = Color.White,
                     fontSize = 23.sp,
                     fontWeight = FontWeight.SemiBold
                 )
@@ -90,55 +85,83 @@ fun SmartVisionApp() {
                         verticalArrangement = Arrangement.spacedBy(14.dp)
                     ) {
                         Text(
-                            text = "LIVE READING PREVIEW",
+                            "LIVE READING PREVIEW",
                             color = Cyan,
                             fontSize = 12.sp,
                             fontWeight = FontWeight.Bold
                         )
 
-                        Surface(
-                            color = Color.White,
-                            shape = RoundedCornerShape(12.dp)
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(190.dp)
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(Color.White)
+                                .clipToBounds()
                         ) {
                             Column(
-                                modifier = Modifier.padding(16.dp),
-                                verticalArrangement = Arrangement.spacedBy(8.dp)
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(16.dp)
+                                    .graphicsLayer {
+                                        scaleX = zoom
+                                        scaleY = zoom
+                                        transformOrigin = TransformOrigin(0f, 0f)
+                                    },
+                                verticalArrangement = Arrangement.spacedBy(10.dp)
                             ) {
                                 Text(
-                                    text = "Reading made comfortable",
+                                    "Reading made comfortable",
                                     color = Navy,
                                     fontSize = textSize.sp,
-                                    fontWeight = if (bold) FontWeight.Bold
-                                                 else FontWeight.Medium
+                                    fontWeight = fontWeight
                                 )
                                 Text(
-                                    text = "Adjust the settings to find your preferred reading experience.",
+                                    "Adjust the settings to find your preferred reading experience.",
                                     color = Navy,
-                                    fontSize = (textSize * 0.72f).sp
+                                    fontSize = (textSize * 0.72f).sp,
+                                    fontWeight = fontWeight
+                                )
+                                Text(
+                                    "Smart Vision helps improve reading comfort.",
+                                    color = Navy,
+                                    fontSize = (textSize * 0.72f).sp,
+                                    fontWeight = fontWeight
                                 )
                             }
                         }
 
-                        Text("Text size: ${textSize.toInt()} sp", color = SoftText)
+                        Text(
+                            "Text size: ${textSize.toInt()} sp",
+                            color = SoftText,
+                            fontWeight = fontWeight
+                        )
                         Slider(
                             value = textSize,
                             onValueChange = { textSize = it },
                             valueRange = 16f..32f
                         )
 
-                        Text("Magnification: ${"%.1f".format(zoom)}x", color = SoftText)
+                        Text(
+                            "Preview zoom: ${"%.1f".format(zoom)}x",
+                            color = SoftText,
+                            fontWeight = fontWeight
+                        )
                         Slider(
                             value = zoom,
                             onValueChange = { zoom = it },
-                            valueRange = 2f..5f
+                            valueRange = 1f..2f
                         )
 
                         Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            modifier = Modifier.fillMaxWidth()
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween
                         ) {
-                            Text("Bold text", color = Color.White)
+                            Text(
+                                "Bold all preview text",
+                                color = Color.White,
+                                fontWeight = fontWeight
+                            )
                             Switch(
                                 checked = bold,
                                 onCheckedChange = { bold = it }
@@ -148,25 +171,22 @@ fun SmartVisionApp() {
                 }
 
                 Text(
-                    text = "Your vision profile",
+                    "Your vision profile",
                     color = Color.White,
                     fontSize = 18.sp,
-                    fontWeight = FontWeight.SemiBold
+                    fontWeight = fontWeight
                 )
 
                 Text(
-                    text = "Right eye  •  Left eye",
+                    "Right eye  •  Left eye",
                     color = SoftText,
-                    fontSize = 14.sp
+                    fontWeight = fontWeight
                 )
 
-                Spacer(modifier = Modifier.weight(1f))
-
                 Text(
-                    text = "Prototype 0.1.0  •  Reading comfort only",
+                    "Prototype 0.1.1 • Reading comfort only",
                     color = SoftText,
-                    fontSize = 11.sp,
-                    modifier = Modifier.align(Alignment.CenterHorizontally)
+                    fontSize = 11.sp
                 )
             }
         }
