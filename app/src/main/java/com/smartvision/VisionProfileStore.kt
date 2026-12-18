@@ -7,7 +7,7 @@ import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
-private val Context.visionDataStore by preferencesDataStore(
+val Context.visionDataStore by preferencesDataStore(
     name = "vision_profile"
 )
 
