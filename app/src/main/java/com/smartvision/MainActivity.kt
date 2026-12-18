@@ -17,6 +17,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.launch
 import androidx.datastore.preferences.core.edit
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.graphicsLayer
 
 private val Navy = Color(0xFF071827)
 private val Panel = Color(0xFF102B3B)
@@ -116,19 +120,42 @@ fun SmartVisionApp() {
                     ) {
                         Text("LIVE READING PREVIEW", color = Cyan)
 
-                        Text(
-                            "Reading made comfortable",
-                            color = Color.White,
-                            fontSize = textSize.sp,
-                            fontWeight = fontWeight
-                        )
 
-                        Text(
-                            "Adjust settings to find your preferred reading experience.",
-                            color = Color.White,
-                            fontSize = (textSize * 0.72f).sp,
-                            fontWeight = fontWeight
-                        )
+Box(
+    modifier = Modifier
+        .fillMaxWidth()
+        .height(190.dp)
+        .clip(RoundedCornerShape(12.dp))
+        .background(Color.White)
+        .clipToBounds()
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(16.dp)
+            .graphicsLayer {
+                scaleX = zoom
+                scaleY = zoom
+                transformOrigin = TransformOrigin(0f, 0f)
+            },
+        verticalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        Text(
+            "Reading made comfortable",
+            color = Navy,
+            fontSize = textSize.sp,
+            fontWeight = fontWeight
+        )
+
+        Text(
+            "Adjust settings to find your preferred reading experience.",
+            color = Navy,
+            fontSize = (textSize * 0.72f).sp,
+            fontWeight = fontWeight
+        )
+    }
+}
+
 
                         Text("Text size: ${textSize.toInt()} sp", color = SoftText)
                         Slider(
